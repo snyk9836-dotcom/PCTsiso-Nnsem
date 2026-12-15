@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>مرسم – استوديو رسم رقمي</title>
+<meta name="claude:search" content="استوديو رسم رقمي يعمل في المتصفح على لوحة Canvas حقيقية، مستوحى من Procreate. فيه فرش متعددة وطبقات مستقلة مع أنماط دمج وألوان وتراجع وإعادة وحفظ تلقائي. يعمل باللمس والقلم والفأرة.">
+
+<meta name="theme-color" content="#b4441c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مرسم">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2efea;--pn:#fbfaf8;--ln:#d6d1c8;--tx:#25221e;--ac:#b4441c;--cv:#cfcac1;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(min-width:760px){
+ body{max-width:1100px;margin:0 auto;border-inline:1px solid var(--ln)}
+ #sheet{max-height:30vh}
+ .bar{flex-wrap:nowrap}
+ #actions{margin-inline-start:auto}
+}
+@media(max-width:560px){
+ header{padding:7px 10px}
+ #tools{gap:5px;padding:7px;scroll-snap-type:x proximity}
+ #tools button{padding:8px 11px;scroll-snap-align:start}
+ .bar{padding:8px;gap:7px}
+ .bar label{min-width:calc(33.33% - 16px);font-size:10px}
+ #actions{width:100%;order:2}
+ #actions button{flex:1;padding:7px 5px;font-size:12px}
+ #sheet{max-height:38vh}
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--pn:#20232a;--ln:#363b46;--tx:#e8e4dc;--ac:#e0763f;--cv:#0f1115;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#16181d;--pn:#20232a;--ln:#363b46;--tx:#e8e4dc;--ac:#e0763f;--cv:#0f1115;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{font:14px/1.4 'IBM Plex Sans Arabic',system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+header,nav,.bar{display:flex;gap:7px;padding:8px 10px;background:var(--pn);align-items:center;flex-shrink:0}
+header{order:0;border-bottom:1px solid var(--ln);min-height:34px}
+nav{order:3;overflow-x:auto;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+.bar{order:4;border-top:1px solid var(--ln);flex-wrap:wrap;gap:10px}
+#actions{display:flex;gap:6px;align-items:center;overflow-x:auto;max-width:100%}
+#actions button{padding:7px 10px}
+#tools button{padding:8px 12px;border-radius:11px;font-size:13px}
+#tools button.on{box-shadow:0 3px 10px color-mix(in srgb,var(--ac) 28%,transparent)}
+
+button{font:inherit;color:inherit;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:7px 11px;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+button:active{transform:scale(.97)}button:disabled{opacity:.38;cursor:default}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+:is(button,input,select):focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+#vp{order:1;flex:1;min-height:100px;position:relative;overflow:hidden;touch-action:none;background:var(--cv);background-image:radial-gradient(color-mix(in srgb,var(--tx) 10%,transparent) .7px,transparent .7px);background-size:18px 18px}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;isolation:isolate;box-shadow:0 2px 18px rgba(0,0,0,.35)}
+#paper{position:absolute;inset:0;background:#fff}
+.bar label{display:flex;flex-direction:column;font-size:11px;flex:1;min-width:80px}
+.bar input{width:100%}
+#sheet{order:2;max-height:34vh;overflow:auto;background:var(--pn);border-top:1px solid var(--ln);padding:10px 12px;display:none;flex-shrink:0;box-shadow:0 -8px 24px rgba(0,0,0,.08)}
+#sheet:not([style*="display: none"]){border-radius:16px 16px 0 0}
+.bar label{background:color-mix(in srgb,var(--bg) 65%,var(--pn));border:1px solid var(--ln);border-radius:11px;padding:7px 10px;gap:3px}
+.bar input{accent-color:var(--ac)}
+#szv{font-size:11px;opacity:.72;text-align:center}
+#cs{box-shadow:inset 0 0 0 2px var(--pn),0 0 0 1px var(--ln);width:36px;height:36px}
+.ly{padding:7px 9px;background:color-mix(in srgb,var(--bg) 55%,var(--pn))}
+
+.grid{display:flex;flex-wrap:wrap;gap:6px}
+.ly{display:flex;gap:6px;align-items:center;padding:4px 8px;border:1px solid var(--ln);border-radius:8px;margin-top:6px}
+.ly.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}.ly span{flex:1}
+.ly button{padding:2px 8px;font-size:12px}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--ln);padding:0}
+#sv{width:100%;max-width:300px;height:150px;touch-action:none;border-radius:8px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;padding:16px;z-index:9}
+#ov img{max-width:92%;max-height:72%;background:#fff}
+</style></head><body>
+<header><b style="font-size:16px;letter-spacing:.2px">مرسم</b><small id="st" style="opacity:.7">جاهز</small><span style="flex:1"></span><small style="opacity:.55">استوديو الرسم</small></header>
+<nav id="tools"></nav>
+<main id="vp"><div id="stage"><div id="paper"></div></div></main>
+<div id="sheet">
+<div id="pBr" class="grid"></div>
+<div id="pCo" hidden><canvas id="sv" width="300" height="150"></canvas><input id="hue" type="range" min="0" max="360" style="width:100%;max-width:300px;display:block;margin:6px 0"><input id="hex" value="#222222" style="width:90px;direction:ltr"> <button id="addc">حفظ اللون</button><div id="pal" class="grid" style="margin-top:8px"></div></div>
+<div id="pLy" hidden></div></div>
+<div class="bar">
+<div id="actions"><button id="undo" title="تراجع">↶ تراجع</button><button id="redo" title="إعادة">↷ إعادة</button><button id="fit">ملاءمة</button><button id="ptog" class="on">ورق</button><button id="sym">تناظر</button><button id="exp">تصدير</button><button id="clr">جديد</button></div>
+<label>حجم الفرشاة <span id="szv">14 px</span><input id="sz" type="range" min="1" max="150" value="14"></label>
+<label>الشفافية <span id="opv">100%</span><input id="op" type="range" min="1" max="100" value="100"></label>
+<label>تثبيت اليد <span id="sbv">30%</span><input id="sb" type="range" min="0" max="90" value="30"></label>
+<button class="sw" id="cs" aria-label="اللون"></button><button data-t="pBr">الفرش</button><button data-t="pCo">الألوان</button><button data-t="pLy">الطبقات</button></div>
+<div id="ov"><img id="oi" alt="الرسم"><span>اضغط مطولاً على الصورة (أو انقر بزر الفأرة الأيمن) لحفظها</span><button id="oc">إغلاق</button></div>
+<script>
+const W=1400,H=1000,$=s=>document.querySelector(s),vp=$('#vp'),stage=$('#stage');
+stage.style.width=W+'px';stage.style.height=H+'px';
+const mkc=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c};
+const sc=mkc(),sx=sc.getContext('2d'),bk=mkc(),bx=bk.getContext('2d');sc.style.cssText='position:absolute;left:0;top:0;pointer-events:none';
+let layers=[],cur=0,cnt=1,tool='brush',bkey='pen',color='#222222',cr=[34,34,34],lt='',size=14,opac=1,stab=.3,sym=0,paperOn=1,tab='',V={x:0,y:0,s:1},hsv=[0,0,.13],st=null,G=null,pan=null,spc=0,hist=[],redoS=[];
+const P=new Map(),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const BR={pen:{n:'قلم حر',t:'r',hd:.85,sp:.08,fl:1,ps:.5,pa:0,sc:0},pencil:{n:'رصاص',t:'g',ds:1,dn:.45,sp:.1,fl:.6,ps:.6,pa:.4,sc:0},pencil6:{n:'رصاص ناعم',t:'g',ds:1.6,dn:.7,sp:.08,fl:.7,ps:.8,pa:.5,sc:0},ink:{n:'حبر',t:'r',hd:.95,sp:.04,fl:1,ps:.9,pa:0,sc:0},water:{n:'مائي',t:'r',hd:.05,sp:.08,fl:.1,ps:.3,pa:.5,sc:.25},oil:{n:'زيتي',t:'b',sp:.06,fl:.85,ps:.4,pa:0,sc:0},char:{n:'فحم',t:'g',ds:2,dn:.9,sp:.1,fl:.8,ps:.5,pa:.6,sc:0},soft:{n:'ناعم',t:'r',hd:0,sp:.06,fl:.1,ps:.3,pa:.3,sc:0},neon:{n:'نيون',t:'n',sp:.06,fl:1,ps:.3,pa:0,sc:0},orn:{n:'مزخرف',t:'o',sp:1.1,fl:1,ps:.3,pa:0,sc:0},sponge:{n:'إسفنج',t:'g',ds:3,dn:.35,sp:.1,fl:.7,ps:.3,pa:.3,sc:.15}};
+const ER={t:'r',hd:.5,sp:.06,fl:1,ps:.3,pa:.3,sc:0},SM={t:'s',sp:.08,ps:.2,pa:0,sc:0,fl:.6};
+const SH={line:1,rect:1,ellipse:1};
+const TL=[['brush','فرشاة'],['eraser','ممحاة'],['smudge','دمج'],['fill','تعبئة'],['picker','قطّارة'],['line','خط'],['rect','مستطيل'],['ellipse','دائرة'],['move','تحريك'],['hand','يد']];
+const BL=[['normal','عادي'],['multiply','Multiply'],['screen','Screen'],['overlay','Overlay'],['plus-lighter','Add'],['darken','Darken'],['lighten','Lighten'],['color-dodge','Dodge'],['soft-light','Soft Light'],['difference','Difference']];
+const h2r=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),r2h=r=>'#'+r.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+const hsv2rgb=(h,s,v)=>{const f=n=>{const k=(n+h/60)%6;return(v-v*s*Math.max(0,Math.min(k,4-k,1)))*255};return[f(5),f(3),f(1)]};
+const rgb2hsv=([r,g,b])=>{r/=255;g/=255;b/=255;const m=Math.max(r,g,b),d=m-Math.min(r,g,b);let h=d?m==r?(g-b)/d%6:m==g?(b-r)/d+2:(r-g)/d+4:0;return[(h*60+360)%360,m?d/m:0,m]};
+const rgba=(a,al)=>`rgba(${a[0]},${a[1]},${a[2]},${al})`;
+function mk(name){const c=mkc();return{name,c,x:c.getContext('2d'),vis:1,op:1,bl:'normal',lock:0,al:0}}
+function sync(){layers.forEach(l=>{l.c.style.cssText=`position:absolute;left:0;top:0;opacity:${l.op};mix-blend-mode:${l.bl};display:${l.vis?'block':'none'}`;stage.appendChild(l.c)});layers[cur].c.after(sc);$('#paper').style.display=paperOn?'block':'none';ui()}
+function ui(){$('#undo').disabled=!hist.length;$('#redo').disabled=!redoS.length;$('#cs').style.background=color;
+$('#tools').innerHTML=TL.map(t=>`<button data-tl="${t[0]}" class="${tool==t[0]?'on':''}">${t[1]}</button>`).join('');
+$('#pBr').innerHTML=Object.keys(BR).map(k=>`<button data-b="${k}" class="${tool=='brush'&&bkey==k?'on':''}">${BR[k].n}</button>`).join('');
+document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
+['pBr','pCo','pLy'].forEach(i=>$('#'+i).hidden=i!=tab);$('#sheet').style.display=tab?'block':'none';$('#sym').classList.toggle('on',!!sym);$('#ptog').classList.toggle('on',!!paperOn);
+if(tab=='pLy')lyUI()}
+function lyUI(){const l=layers[cur];let h='<div class="grid"><button data-a="new">جديدة</button><button data-a="dup">نسخ</button><button data-a="del">حذف</button><button data-a="up">أعلى</button><button data-a="dn">أسفل</button><button data-a="mrg">دمج للأسفل</button><button data-a="cls">مسح</button></div>';
+h+=`<div style="margin-top:8px;display:flex;gap:8px;align-items:center">شفافية <input type="range" id="lop" min="0" max="100" value="${l.op*100}" style="flex:1"><select id="lbl">${BL.map(b=>`<option value="${b[0]}" ${l.bl==b[0]?'selected':''}>${b[1]}</option>`).join('')}</select></div>`;
+for(let i=layers.length-1;i>=0;i--){const x=layers[i];h+=`<div class="ly ${i==cur?'on':''}" data-i="${i}"><span>${x.name}</span><button data-a="vis" data-i="${i}">${x.vis?'ظاهرة':'مخفية'}</button><button data-a="lk" data-i="${i}" class="${x.lock?'on':''}">قفل</button><button data-a="al" data-i="${i}" class="${x.al?'on':''}">ألفا</button></div>`}
+$('#pLy').innerHTML=h}
+const toast=m=>{$('#st').textContent=m};
+function push(e){hist.push(e);if(hist.length>30)hist.shift();redoS=[];sync();save()}
+const undo=()=>{const e=hist.pop();if(e){e.u();redoS.push(e);sync();save()}},redo=()=>{const e=redoS.pop();if(e){e.r();hist.push(e);sync();save()}};
+const addL=(l,i)=>{layers.splice(i,0,l);cur=i;sync()},delL=l=>{const i=layers.indexOf(l);layers.splice(i,1);cur=clamp(cur,0,layers.length-1);sync();return i};
+const cop=(c,o)=>c==='normal'?'source-over':c==='plus-lighter'?'lighter':c;
+function fin(b){const l=layers[cur],x0=clamp(Math.floor(b[0]),0,W),y0=clamp(Math.floor(b[1]),0,H),w=clamp(Math.ceil(b[2]),0,W)-x0,h=clamp(Math.ceil(b[3]),0,H)-y0;if(w<=0||h<=0)return;
+const be=bx.getImageData(x0,y0,w,h),af=l.x.getImageData(x0,y0,w,h);push({u:()=>l.x.putImageData(be,x0,y0),r:()=>l.x.putImageData(af,x0,y0)})}
+function pt(e){const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+const pres=e=>e.pointerType=='pen'?(e.pressure||.5):1;
+function begin(e){const l=layers[cur],p=pt(e);if(!l.vis||l.lock){toast('الطبقة مخفية أو مقفلة');return}
+if(tool=='picker'){pick(p);return}if(tool=='fill'){fill(p);return}
+bx.clearRect(0,0,W,H);bx.drawImage(l.c,0,0);
+st={p0:p,p1:p,last:p,s:{...p},pl:p,pr:pres(e),lp:pres(e),rem:0,rot:0,box:[1e9,1e9,-1e9,-1e9],br:Array.from({length:9},()=>({a:Math.random()*6.28,d:Math.random(),o:.5+Math.random()*.5}))};
+if(tool=='brush'||SH[tool])sc.style.opacity=opac;
+if(tool=='brush'||tool=='eraser'||tool=='smudge')step(p,st.pr)}
+function mv(e){if(!st)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const x of ev.length?ev:[e])step(pt(x),pres(x))}
+function step(p,pr){st.pl=p;if(tool=='move'){st.dx=p.x-st.p0.x;st.dy=p.y-st.p0.y;layers[cur].c.style.transform=`translate(${st.dx}px,${st.dy}px)`;return}
+if(SH[tool]){st.p1=p;shape();return}
+const k=1-stab;st.s.x+=(p.x-st.s.x)*k;st.s.y+=(p.y-st.s.y)*k;st.pr+=(pr-st.pr)*.5;line(st.last,st.s,st.lp,st.pr);st.last={x:st.s.x,y:st.s.y};st.lp=st.pr}
+function line(a,b,pa,pb){const B=tool=='eraser'?ER:tool=='smudge'?SM:BR[bkey],d=Math.hypot(b.x-a.x,b.y-a.y),sp=Math.max(1,size*B.sp);let t=st.rem;
+while(t<=d){const k=d?t/d:0;stamp(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,pa+(pb-pa)*k,B,a,b);t+=sp}st.rem=t-d}
+function stamp(x,y,pr,B,a,b){const l=layers[cur],r=Math.max(.5,size/2*(1-B.ps+B.ps*pr)),al=B.fl*(1-B.pa+B.pa*pr),m=r*(B.t=='n'?3:1.4)+B.sc*r+3,bb=st.box;
+bb[0]=Math.min(bb[0],x-m,sym?W-x-m:1e9);bb[1]=Math.min(bb[1],y-m);bb[2]=Math.max(bb[2],x+m,sym?W-x+m:-1e9);bb[3]=Math.max(bb[3],y+m);
+if(tool=='smudge'){smudge(x,y,r,st.prev||{x:a.x,y:a.y});st.prev={x,y};return}
+let c=sx,rgb=cr;if(tool=='eraser'){if(l.al)return;c=l.x;rgb=[0,0,0];c.globalCompositeOperation='destination-out'}
+const go=(X,Y)=>{if(B.sc){X+=(Math.random()-.5)*2*B.sc*r;Y+=(Math.random()-.5)*2*B.sc*r}draw(c,X,Y,r,tool=='eraser'?opac*al:al,B,rgb)};
+go(x,y);if(sym)go(W-x,y);c.globalCompositeOperation='source-over';c.globalAlpha=1}
+function draw(c,x,y,r,a,B,rgb){if(B.t=='r'){const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgba(rgb,a));g.addColorStop(Math.max(.01,B.hd),rgba(rgb,a));g.addColorStop(1,rgba(rgb,0));c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+else if(B.t=='g'){const n=Math.ceil(r*r*B.dn*.25)+2;c.fillStyle=rgba(rgb,1);for(let i=0;i<n;i++){const an=Math.random()*6.283,d=Math.sqrt(Math.random())*r,s=B.ds*(.6+Math.random()*.8);c.globalAlpha=a*(.4+Math.random()*.6);c.fillRect(x+Math.cos(an)*d,y+Math.sin(an)*d,s,s)}}
+else if(B.t=='b'){c.fillStyle=rgba(rgb,1);for(const k of st.br){c.globalAlpha=a*k.o;c.beginPath();c.arc(x+Math.cos(k.a)*k.d*r,y+Math.sin(k.a)*k.d*r,Math.max(.6,r*.22),0,7);c.fill()}}
+else if(B.t=='n'){c.save();c.shadowColor=color;c.shadowBlur=r*1.2;c.fillStyle=lt;c.beginPath();c.arc(x,y,Math.max(.8,r*.35),0,7);c.fill();c.restore()}
+else if(B.t=='o'){c.save();c.translate(x,y);c.rotate(st.rot+=.35);c.fillStyle=rgba(rgb,a);c.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.45:r,an=i*Math.PI/5;c.lineTo(Math.cos(an)*q,Math.sin(an)*q)}c.fill();c.restore()}}
+const tc=document.createElement('canvas'),tx=tc.getContext('2d');
+function smudge(x,y,r,pv){const l=layers[cur],d=Math.ceil(r*2);tc.width=d;tc.height=d;tx.drawImage(l.c,pv.x-r,pv.y-r,d,d,0,0,d,d);tx.globalCompositeOperation='destination-in';
+const g=tx.createRadialGradient(r,r,0,r,r,r);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');tx.fillStyle=g;tx.fillRect(0,0,d,d);tx.globalCompositeOperation='source-over';
+l.x.save();l.x.globalAlpha=.55*opac;if(l.al)l.x.globalCompositeOperation='source-atop';l.x.drawImage(tc,x-r,y-r);l.x.restore()}
+function shape(){sx.clearRect(0,0,W,H);sx.strokeStyle=color;sx.lineWidth=size;sx.lineCap=sx.lineJoin='round';const a=st.p0,b=st.p1;sx.beginPath();
+if(tool=='line'){sx.moveTo(a.x,a.y);sx.lineTo(b.x,b.y)}else if(tool=='rect')sx.rect(a.x,a.y,b.x-a.x,b.y-a.y);else sx.ellipse((a.x+b.x)/2,(a.y+b.y)/2,Math.abs(b.x-a.x)/2,Math.abs(b.y-a.y)/2,0,0,7);sx.stroke();
+st.box=[Math.min(a.x,b.x)-size,Math.min(a.y,b.y)-size,Math.max(a.x,b.x)+size,Math.max(a.y,b.y)+size]}
+function end(){if(!st)return;const l=layers[cur];
+if(tool=='move'){l.c.style.transform='';const dx=Math.round(st.dx||0),dy=Math.round(st.dy||0);if(dx||dy){l.x.clearRect(0,0,W,H);l.x.drawImage(bk,dx,dy);fin([0,0,W,H])}}
+else{if(tool=='brush')for(let i=0;i<40;i++)step(st.pl,st.pr);
+if(tool=='brush'||SH[tool]){l.x.save();l.x.globalAlpha=opac;if(l.al)l.x.globalCompositeOperation='source-atop';l.x.drawImage(sc,0,0);l.x.restore();sx.clearRect(0,0,W,H);sc.style.opacity=1;if(tool=='brush')recent()}
+fin(st.box)}st=null}
+function cancel(){const l=layers[cur];l.x.clearRect(0,0,W,H);l.x.drawImage(bk,0,0);sx.clearRect(0,0,W,H);l.c.style.transform='';st=null}
+function flat(){const o=mkc(),c=o.getContext('2d');if(paperOn){c.fillStyle='#fff';c.fillRect(0,0,W,H)}layers.forEach(l=>{if(!l.vis)return;c.globalAlpha=l.op;c.globalCompositeOperation=cop(l.bl);c.drawImage(l.c,0,0)});return o}
+function pick(p){const d=flat().getContext('2d').getImageData(clamp(p.x|0,0,W-1),clamp(p.y|0,0,H-1),1,1).data;setColor(r2h([d[0],d[1],d[2]]))}
+function fill(p){const l=layers[cur],x=p.x|0,y=p.y|0;if(x<0||y<0||x>=W||y>=H)return;bx.clearRect(0,0,W,H);bx.drawImage(l.c,0,0);
+const im=l.x.getImageData(0,0,W,H),d=im.data,i0=(y*W+x)*4,t=[d[i0],d[i0+1],d[i0+2],d[i0+3]],seen=new Uint8Array(W*H),ok=i=>Math.abs(d[i]-t[0])+Math.abs(d[i+1]-t[1])+Math.abs(d[i+2]-t[2])+Math.abs(d[i+3]-t[3])<=90;
+const stk=[x,y];let b=[W,H,0,0];const A=Math.round(255*opac);
+while(stk.length){const yy=stk.pop(),xx=stk.pop();if(xx<0||yy<0||xx>=W||yy>=H)continue;const k=yy*W+xx;if(seen[k]||!ok(k*4))continue;seen[k]=1;const i=k*4;
+d[i]=cr[0];d[i+1]=cr[1];d[i+2]=cr[2];d[i+3]=A;if(xx<b[0])b[0]=xx;if(yy<b[1])b[1]=yy;if(xx>b[2])b[2]=xx;if(yy>b[3])b[3]=yy;stk.push(xx+1,yy,xx-1,yy,xx,yy+1,xx,yy-1)}
+l.x.putImageData(im,0,0);b[2]++;b[3]++;fin(b)}
+function setColor(hex,fromHSV){color=hex;cr=h2r(hex);if(!fromHSV)hsv=rgb2hsv(cr);lt=`rgb(${cr.map(v=>(v+255*.7)/1.7|0)})`;$('#hex').value=hex;$('#hue').value=hsv[0];drawSV();$('#cs').style.background=hex}
+function drawSV(){const c=$('#sv').getContext('2d'),w=300,h=150;c.fillStyle=r2h(hsv2rgb(hsv[0],1,1));c.fillRect(0,0,w,h);let g=c.createLinearGradient(0,0,w,0);g.addColorStop(0,'#fff');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h);
+g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,w,h);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(hsv[1]*w,(1-hsv[2])*h,7,0,7);c.stroke();c.strokeStyle='#000';c.lineWidth=1;c.beginPath();c.arc(hsv[1]*w,(1-hsv[2])*h,9,0,7);c.stroke()}
+let pal=['#222222','#ffffff','#e63946','#f4a261','#e9c46a','#2a9d8f','#264653','#457b9d','#8e5bd6','#d6336c','#7a4f2a','#9aa5b1'];
+try{pal=JSON.parse(localStorage.getItem('pal'))||pal}catch(e){}
+function palUI(){$('#pal').innerHTML=pal.map((c,i)=>`<button class="sw" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');try{localStorage.setItem('pal',JSON.stringify(pal))}catch(e){}}
+function recent(){if(pal.indexOf(color)<0){pal.unshift(color);pal=pal.slice(0,24);palUI()}}
+const svp=e=>{const r=$('#sv').getBoundingClientRect();hsv[1]=clamp((e.clientX-r.left)/r.width,0,1);hsv[2]=1-clamp((e.clientY-r.top)/r.height,0,1);setColor(r2h(hsv2rgb(...hsv)),1)};
+$('#sv').onpointerdown=e=>{e.target.setPointerCapture(e.pointerId);svp(e);e.target.onpointermove=svp};$('#sv').onpointerup=e=>e.target.onpointermove=null;
+$('#hue').oninput=e=>{hsv[0]=+e.target.value;setColor(r2h(hsv2rgb(...hsv)),1)};
+$('#hex').onchange=e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value))setColor(e.target.value.toLowerCase())};
+$('#addc').onclick=()=>{if(pal.indexOf(color)<0){pal.unshift(color);palUI()}};
+$('#pal').onclick=e=>{const c=e.target.dataset.c;if(c)setColor(c)};
+$('#cs').onclick=()=>{tab=tab=='pCo'?'':'pCo';ui()};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=tab==b.dataset.t?'':b.dataset.t;ui();fitSoon()});
+$('#tools').onclick=e=>{const t=e.target.dataset.tl;if(t){tool=t;ui()}};
+$('#pBr').onclick=e=>{const k=e.target.dataset.b;if(k){bkey=k;tool='brush';ui()}};
+$('#sz').oninput=e=>{size=+e.target.value;$('#szv').textContent=size+' px'};$('#op').oninput=e=>{opac=e.target.value/100;$('#opv').textContent=e.target.value+'%'};$('#sb').oninput=e=>{stab=e.target.value/100;$('#sbv').textContent=e.target.value+'%'};
+$('#undo').onclick=undo;$('#redo').onclick=redo;$('#sym').onclick=()=>{sym=!sym;ui()};
+$('#ptog').onclick=()=>{paperOn=!paperOn;sync();save()};
+$('#fit').onclick=fit;
+let ct;$('#clr').onclick=()=>{const b=$('#clr');if(!ct){b.textContent='تأكيد؟';ct=setTimeout(()=>{b.textContent='جديد';ct=0},3000);return}clearTimeout(ct);ct=0;b.textContent='جديد';const o=layers.slice(),oc=cur;const n=mk('طبقة 1');layers=[n];cur=0;hist=[];redoS=[];push({u:()=>{layers=o;cur=oc;sync()},r:()=>{layers=[n];cur=0;sync()}})};
+$('#exp').onclick=()=>{$('#oi').src=flat().toDataURL('image/png');$('#ov').style.display='flex'};$('#oc').onclick=()=>$('#ov').style.display='none';
+$('#pLy').onclick=e=>{const a=e.target.dataset.a,row=e.target.closest('.ly');let l=layers[cur];
+if(!a){if(row){cur=+row.dataset.i;sync()}return}
+if(e.target.dataset.i!=null){const x=layers[+e.target.dataset.i];if(a=='vis')x.vis=!x.vis;if(a=='lk')x.lock=!x.lock;if(a=='al')x.al=!x.al;sync();save();return}
+const i=cur;
+if(a=='new'||a=='dup'){const n=mk(a=='new'?'طبقة '+(++cnt):l.name+' نسخ');if(a=='dup'){n.x.drawImage(l.c,0,0);Object.assign(n,{op:l.op,bl:l.bl})}addL(n,i+1);push({u:()=>delL(n),r:()=>addL(n,i+1)})}
+else if(a=='del'&&layers.length>1){const j=delL(l);push({u:()=>addL(l,j),r:()=>delL(l)})}
+else if((a=='up'&&i<layers.length-1)||(a=='dn'&&i>0)){const j=a=='up'?i+1:i-1,sw=(p,q)=>{[layers[p],layers[q]]=[layers[q],layers[p]];cur=q;sync()};sw(i,j);push({u:()=>sw(j,i),r:()=>sw(i,j)})}
+else if(a=='mrg'&&i>0){const t=layers[i-1],be=t.x.getImageData(0,0,W,H);t.x.save();t.x.globalAlpha=l.op;t.x.globalCompositeOperation=cop(l.bl);t.x.drawImage(l.c,0,0);t.x.restore();const af=t.x.getImageData(0,0,W,H);delL(l);push({u:()=>{t.x.putImageData(be,0,0);addL(l,i)},r:()=>{t.x.putImageData(af,0,0);delL(l)}})}
+else if(a=='cls'){bx.clearRect(0,0,W,H);bx.drawImage(l.c,0,0);l.x.clearRect(0,0,W,H);fin([0,0,W,H])}};
+$('#pLy').oninput=e=>{const l=layers[cur];if(e.target.id=='lop')l.op=e.target.value/100;if(e.target.id=='lbl')l.bl=e.target.value;l.c.style.opacity=l.op;l.c.style.mixBlendMode=l.bl;save()};
+function apply(){stage.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`}
+function fit(){const r=vp.getBoundingClientRect();V.s=Math.min((r.width-16)/W,(r.height-16)/H);V.x=(r.width-W*V.s)/2;V.y=(r.height-H*V.s)/2;apply()}
+const fitSoon=()=>setTimeout(fit,30);
+function zoomAt(cx,cy,f){const r=vp.getBoundingClientRect(),px=cx-r.left,py=cy-r.top,s=clamp(V.s*f,.1,12),k=s/V.s;V.x=px-(px-V.x)*k;V.y=py-(py-V.y)*k;V.s=s;apply()}
+vp.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.1:.91)},{passive:false});
+const two=()=>{const a=[...P.values()];return{c:{x:(a[0].clientX+a[1].clientX)/2,y:(a[0].clientY+a[1].clientY)/2},d:Math.hypot(a[0].clientX-a[1].clientX,a[0].clientY-a[1].clientY)||1}};
+vp.onpointerdown=e=>{vp.setPointerCapture(e.pointerId);P.set(e.pointerId,e);
+if(P.size>=2){if(st)cancel();if(!G){const m=two();G={t:Date.now(),mv:0,n:2,v:{...V},c:m.c,d:m.d}}G.n=Math.max(G.n,P.size);return}
+if(e.button==1||spc||tool=='hand'){pan={x:e.clientX,y:e.clientY,vx:V.x,vy:V.y};return}begin(e)};
+vp.onpointermove=e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,e);
+if(G&&P.size>=2){const m=two(),r=vp.getBoundingClientRect();G.mv=Math.max(G.mv,Math.hypot(m.c.x-G.c.x,m.c.y-G.c.y)+Math.abs(m.d-G.d));const s=clamp(G.v.s*m.d/G.d,.1,12),dx=(G.c.x-r.left-G.v.x)/G.v.s,dy=(G.c.y-r.top-G.v.y)/G.v.s;V.s=s;V.x=m.c.x-r.left-dx*s;V.y=m.c.y-r.top-dy*s;apply();return}
+if(pan){V.x=pan.vx+e.clientX-pan.x;V.y=pan.vy+e.clientY-pan.y;apply();return}mv(e)};
+vp.onpointerup=vp.onpointercancel=e=>{P.delete(e.pointerId);if(G){if(!P.size){if(G.mv<14&&Date.now()-G.t<350)G.n>=3?redo():undo();G=null}return}pan=null;end()};
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||e.target.tagName=='SELECT')return;if(e.code=='Space'){spc=1;e.preventDefault()}
+if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='y'){e.preventDefault();redo()}
+else if(e.key=='['){size=Math.max(1,size-4);$('#sz').value=size}else if(e.key==']'){size=Math.min(150,size+4);$('#sz').value=size}});
+addEventListener('keyup',e=>{if(e.code=='Space')spc=0});
+addEventListener('resize',fit);addEventListener('visibilitychange',()=>{if(document.hidden)doSave()});
+const idb=()=>new Promise((ok,no)=>{const q=indexedDB.open('marsam',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>ok(q.result);q.onerror=no});
+let tm;function save(){clearTimeout(tm);tm=setTimeout(doSave,1200);toast('…')}
+async function doSave(){try{const bl=await Promise.all(layers.map(l=>new Promise(r=>l.c.toBlob(r))));const d=await idb();d.transaction('p','readwrite').objectStore('p').put({m:layers.map(l=>[l.name,l.vis,l.op,l.bl,l.lock,l.al]),bl,cur,pp:paperOn},'main');toast('حُفظ تلقائياً')}catch(e){toast('الحفظ غير متاح')}}
+async function load(){try{const d=await idb(),r=await new Promise(ok=>{const q=d.transaction('p').objectStore('p').get('main');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()});
+if(r&&r.bl.length){for(let i=0;i<r.bl.length;i++){const l=mk(r.m[i][0]);[,l.vis,l.op,l.bl,l.lock,l.al]=r.m[i];l.x.drawImage(await createImageBitmap(r.bl[i]),0,0);layers.push(l)}cur=clamp(r.cur,0,layers.length-1);paperOn=r.pp;cnt=layers.length;toast('استُعيد العمل السابق')}}catch(e){}
+if(!layers.length)layers=[mk('طبقة 1')];palUI();setColor(color);sync();fit()}
+load();
+</script>
+
+<style>
+#updateNotice{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.58)}
+#updateNotice.show{display:flex}
+#updateNotice .updateCard{width:min(100%,360px);background:var(--pn,#fff);color:var(--tx,#222);border:1px solid var(--ln,#ddd);border-radius:18px;padding:18px;box-shadow:0 18px 60px #0005}
+#updateNotice h2{font-size:18px;margin:0 0 8px}
+#updateNotice p{font-size:13px;line-height:1.7;opacity:.8;margin:0 0 14px}
+#updateNotice .updateButtons{display:flex;gap:8px}
+#updateNotice button{flex:1;padding:10px}
+#updateNow{background:var(--ac,#b4441c);color:#fff;border-color:var(--ac,#b4441c)}
+</style>
+<div id="updateNotice" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
+  <div class="updateCard">
+    <h2 id="updateTitle">يتوفر تحديث جديد لمرسم</h2>
+    <p>تم تجهيز إصدار جديد. هل تريد تثبيته الآن؟ لن تُحذف رسوماتك ومشاريعك المحفوظة.</p>
+    <div class="updateButtons">
+      <button id="updateLater" type="button">لاحقاً</button>
+      <button id="updateNow" type="button">تحديث الآن</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  if (!('serviceWorker' in navigator)) return;
+  const notice = document.getElementById('updateNotice');
+  const later = document.getElementById('updateLater');
+  const now = document.getElementById('updateNow');
+  let waitingWorker = null;
+  let reloading = false;
+
+  function offerUpdate(worker) {
+    if (!worker) return;
+    waitingWorker = worker;
+    notice.classList.add('show');
+  }
+
+  later.addEventListener('click', () => notice.classList.remove('show'));
+  now.addEventListener('click', () => {
+    if (!waitingWorker) return;
+    now.disabled = true;
+    now.textContent = 'جارٍ التحديث…';
+    waitingWorker.postMessage({type: 'SKIP_WAITING'});
+  });
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (reloading) return;
+    reloading = true;
+    window.location.reload();
+  });
+
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'});
+      if (reg.waiting) offerUpdate(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const installing = reg.installing;
+        if (!installing) return;
+        installing.addEventListener('statechange', () => {
+          if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+            offerUpdate(reg.waiting || installing);
+          }
+        });
+      });
+      // Ask the browser to check GitHub Pages for a newer service worker on each launch.
+      await reg.update();
+      if (reg.waiting) offerUpdate(reg.waiting);
+    } catch (err) {
+      console.warn('تعذر فحص تحديث مرسم:', err);
+    }
+  });
+})();
+</script>
+
+</body></html>
